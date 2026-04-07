@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI聊天助手 | 支持CSS美化</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        :root {
+            --primary-light: #E8E4E1;
+            --primary-dark: #A7A2A9;
+            --secondary-light: #D4C5C7;
+            --secondary-dark: #B8A9A9;
+            --accent-color: #B5C2B7;
+            --accent-dark: #8A9B8F;
+            --text-dark: #5A5A5A;
+            --text-light: #7A7A7A;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.08);
+            --success-color: #4CAF50;
+            --warning-color: #ff9800;
+            --error-color: #f44336;
+        }
+        
+        body {
+            background-color: #F9F8F7;
+            color: var(--text-dark);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: white;
+        }
+        
+        /* 聊天头部 */
+        .chat-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: white;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo-icon {
+            color: var(--accent-dark);
+            font-size: 24px;
+        }
+        
+        .logo-text {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--accent-dark);
+        }
+        
+        .privacy-badge {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        /* 消息区域 */
+        .messages-container {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            background-color: #FCFBFA;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        /* 消息基础样式 */
+        .message {
+            max-width: 70%;
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .incoming {
+            align-self: flex-start;
+            background-color: white;
+            border: 1px solid var(--primary-dark);
+            border-bottom-left-radius: 5px;
+        }
+        
+        .outgoing {
+            align-self: flex-end;
+            background-color: var(--accent-color);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        /* 多选模式样式 */
+        .messages-container.select-mode .message {
+            padding-left: 40px;
+            position: relative;
+        }
+        
+        .message-checkbox {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            display: none;
+        }
+        
+        .messages-container.select-mode .message-checkbox {
+            display: block;
+        }
+        
+        .message.selected {
+            opacity: 0.7;
+            background-color: var(--primary-light);
+        }
+        
+        .outgoing.selected {
+            background-color: var(--accent-dark);
+        }
+        
+        .message-time {
+            font-size: 11px;
+            margin-top: 5px;
+            text-align: right;
+            opacity: 0.7;
+        }
+        
+        .message-sender {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        /* 系统消息 */
+        .system-message {
+            align-self: center;
+            background-color: var(--primary-light);
+            color: var(--text-dark);
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin: 10px 0;
+            max-width: 80%;
+            text-align: center;
+        }
+        
+        /* 多选操作栏 */
+        .select-toolbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 10px 25px;
+            border-top: 1px solid var(--primary-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+        
+        .select-toolbar.show {
+            transform: translateY(0);
+        }
+        
+        .toolbar-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .toolbar-delete {
+            background-color: var(--error-color);
+            color: white;
+        }
+        
+        .toolbar-cancel {
+            background-color: var(--primary-dark);
+            color: white;
+        }
+        
+        /* 消息输入区域 */
+        .message-input-container {
+            padding: 20px 25px;
+            border-top: 1px solid var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: white;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 1px solid var(--primary-dark);
+            border-radius: 25px;
+            font-size: 16px;
+            background-color: #F9F8F7;
+            color: var(--text-dark);
+            resize: none;
+            height: 50px;
+            max-height: 100px;
+        }
+        
+        .message-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        
+        .message-input:disabled {
+            background-color: var(--primary-light);
+            cursor: not-allowed;
+        }
+
+        /* 重发按钮 */
+        .retry-btn {
+            background-color: var(--primary-dark);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .retry-btn:hover:not(:disabled) {
+            background-color: var(--accent-dark);
+            transform: scale(1.05);
+        }
+        .retry-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        .send-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .send-btn:hover:not(:disabled) {
+            background-color: var(--accent-dark);
+            transform: scale(1.05);
+        }
+        
+        .send-btn:disabled {
+            background-color: var(--primary-dark);
+            cursor: not-allowed;
+        }
+        
+        /* 加载指示器 */
+        .typing-indicator {
+            align-self: flex-start;
+            background-color: white;
+            border: 1px solid var(--primary-dark);
+            border-radius: 18px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-light);
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+            40% { transform: translateY(-5px); opacity: 1; }
+        }
+        
+        /* 空状态 */
+        .welcome-message {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-light);
+            padding: 0 20px;
+        }
+        
+        .welcome-icon {
+            font-size: 60px;
+            color: var(--accent-color);
+            margin-bottom: 20px;
+        }
+        
+        .welcome-text {
+            font-size: 18px;
+            max-width: 500px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        
+        .welcome-subtext {
+            font-size: 14px;
+            max-width: 400px;
+            line-height: 1.4;
+            color: var(--text-light);
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--primary-light);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-dark);
+            border-radius: 3px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .message {
+                max-width: 85%;
+            }
+        }
+        
+        /* 设置面板 */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 400px;
+            height: 100%;
+            background-color: white;
+            box-shadow: -3px 0 15px var(--shadow-light);
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 100;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .settings-panel.open {
+            transform: translateX(0);
+        }
+        
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--primary-dark);
+        }
+        
+        .settings-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--accent-dark);
+        }
+        
+        .close-settings {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+        
+        .settings-section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--accent-dark);
+        }
+        
+        .settings-group {
+            margin-bottom: 15px;
+        }
+        
+        .settings-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+        
+        .settings-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--primary-dark);
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #F9F8F7;
+        }
+        
+        .settings-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        
+        .settings-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--primary-dark);
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #F9F8F7;
+            font-family: monospace;
+            min-height: 120px;
+            resize: vertical;
+        }
+        
+        .settings-checkbox {
+            margin-right: 8px;
+        }
+        
+        .toggle-settings {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--accent-dark);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        
+        .toggle-settings:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        /* API 配置按钮组 */
+        .api-btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .api-btn-group button {
+            flex: 1;
+        }
+
+        /* 连接状态 */
+        .config-status {
+            font-size: 12px;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 8px;
+        }
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .status-connected {
+            background-color: var(--success-color);
+        }
+        .status-disconnected {
+            background-color: var(--error-color);
+        }
+        
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left: 4px solid var(--success-color);
+        }
+        
+        .notification.error {
+            border-left: 4px solid var(--error-color);
+        }
+        
+        .notification.warning {
+            border-left: 4px solid var(--warning-color);
+        }
+        
+        .notification-icon {
+            font-size: 18px;
+        }
+        
+        .notification.success .notification-icon {
+            color: var(--success-color);
+        }
+        
+        .notification.error .notification-icon {
+            color: var(--error-color);
+        }
+        
+        .notification.warning .notification-icon {
+            color: var(--warning-color);
+        }
+        
+        /* CSS样式预览区域 */
+        .css-preview {
+            border: 1px solid var(--primary-dark);
+            border-radius: 6px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .preview-message {
+            max-width: 80%;
+            margin-bottom: 15px;
+            padding: 10px 14px;
+            border-radius: 15px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+        
+        .preview-incoming {
+            align-self: flex-start;
+            background-color: white;
+            border: 1px solid var(--primary-dark);
+        }
+        
+        .preview-outgoing {
+            align-self: flex-end;
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .style-presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .style-preset {
+            padding: 8px;
+            border: 1px solid var(--primary-dark);
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .style-preset:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* 通用按钮 */
+        .config-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .config-btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        .config-btn-secondary {
+            background-color: var(--primary-dark);
+            color: white;
+        }
+        .config-btn:hover:not(:disabled) {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .config-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <!-- 通知区域 -->
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle notification-icon"></i>
+        <span id="notificationText">操作成功</span>
+    </div>
+    
+    <!-- 聊天区域 -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <div class="logo">
+                <i class="fas fa-comment-dots logo-icon"></i>
+                <div class="logo-text">AI聊天助手</div>
+            </div>
+            
+            <div class="privacy-badge">
+                <i class="fas fa-lock"></i>
+                端到端加密
+            </div>
+            
+            <button class="toggle-settings" id="toggleSettings">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+        
+        <!-- 消息区域 + 多选工具栏 -->
+        <div class="messages-container" id="messagesContainer">
+            <div class="welcome-message" id="welcomeMessage">
+                <i class="fas fa-robot welcome-icon"></i>
+                <div class="welcome-text">欢迎使用AI聊天助手</div>
+                <div class="welcome-subtext">打开右上角设置，配置API信息后即可开始对话</div>
+                <div class="welcome-subtext" style="margin-top: 20px;">
+                    <strong>新功能：</strong><br>
+                    现在可以在设置中自定义聊天气泡样式，让聊天界面更加个性化！
+                </div>
+            </div>
+            
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+            
+            <!-- 多选操作栏 -->
+            <div class="select-toolbar" id="selectToolbar">
+                <span id="selectedCount">已选择 0 条</span>
+                <div>
+                    <button class="toolbar-btn toolbar-cancel" id="cancelSelectBtn">取消</button>
+                    <button class="toolbar-btn toolbar-delete" id="deleteSelectedBtn">删除选中</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 消息输入区域 -->
+        <div class="message-input-container">
+            <button class="retry-btn" id="retryBtn" disabled title="让AI重新回答">
+                <i class="fas fa-rotate-right"></i>
+            </button>
+
+            <textarea class="message-input" id="messageInput" placeholder="请先在设置中配置API..." rows="1" disabled></textarea>
+            <button class="send-btn" id="sendBtn" disabled>
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 设置面板 -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <div class="settings-title">聊天设置</div>
+            <button class="close-settings" id="closeSettings">&times;</button>
+        </div>
+        
+        <!-- API 配置 -->
+        <div class="settings-section">
+            <div class="section-title">API 配置</div>
+            
+            <div class="settings-group">
+                <label class="settings-label">API 地址</label>
+                <input type="text" class="settings-input" id="apiUrl" 
+                       placeholder="https://api.openai.com/v1" 
+                       value="https://api.openai.com/v1">
+            </div>
+            
+            <div class="settings-group">
+                <label class="settings-label">API 密钥</label>
+                <input type="password" class="settings-input" id="apiKey" 
+                       placeholder="sk-xxxxxxxxxxxxxxxx">
+            </div>
+            
+            <div class="settings-group">
+                <label class="settings-label">模型</label>
+                <select class="settings-input" id="modelSelect" disabled>
+                    <option value="">加载中...</option>
+                </select>
+            </div>
+            
+            <div class="api-btn-group">
+                <button class="config-btn config-btn-primary" id="loadModelsBtn">获取模型</button>
+                <button class="config-btn config-btn-secondary" id="testApiBtn">测试连接</button>
+            </div>
+            
+            <div class="config-status" id="apiStatus">
+                <div class="status-indicator status-disconnected"></div>
+                <span>未连接</span>
+            </div>
+        </div>
+        
+        <!-- 高级参数 -->
+        <div class="settings-section">
+            <div class="section-title">高级参数</div>
+            <div class="settings-group">
+                <label class="settings-label" for="settingsMaxTokens">最大 Token 数</label>
+                <input type="number" class="settings-input" id="settingsMaxTokens" value="1000" min="1" max="4096">
+            </div>
+            <div class="settings-group">
+                <label class="settings-label" for="settingsTemperature">温度 (0-2)</label>
+                <input type="number" class="settings-input" id="settingsTemperature" value="0.7" min="0" max="2" step="0.1">
+            </div>
+        </div>
+        
+        <!-- CSS美化 -->
+        <div class="settings-section">
+            <div class="section-title">CSS 美化设置</div>
+            
+            <div class="settings-group">
+                <label class="settings-label">样式预设</label>
+                <div class="style-presets" id="stylePresets">
+                    <div class="style-preset" data-preset="default">默认样式</div>
+                    <div class="style-preset" data-preset="modern">现代风格</div>
+                    <div class="style-preset" data-preset="gradient">渐变气泡</div>
+                    <div class="style-preset" data-preset="neon">霓虹效果</div>
+                    <div class="style-preset" data-preset="material">材质设计</div>
+                    <div class="style-preset" data-preset="minimal">极简风格</div>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <label class="settings-label" for="customCSS">自定义 CSS</label>
+                <textarea class="settings-textarea" id="customCSS" placeholder="在这里输入自定义CSS样式"></textarea>
+            </div>
+            
+            <div class="settings-group">
+                <label class="settings-label">样式预览</label>
+                <div class="css-preview">
+                    <div class="preview-message preview-incoming" id="previewIncoming">这是收到的消息预览</div>
+                    <div class="preview-message preview-outgoing" id="previewOutgoing">这是发送的消息预览</div>
+                </div>
+            </div>
+            
+            <div class="settings-group">
+                <label>
+                    <input type="checkbox" class="settings-checkbox" id="enableCustomCSS">
+                    启用自定义 CSS 样式
+                </label>
+            </div>
+        </div>
+        
+        <!-- 聊天设置 -->
+        <div class="settings-section">
+            <div class="section-title">聊天设置</div>
+            <div class="settings-group">
+                <label class="settings-label" for="settingsSystemPrompt">系统提示词</label>
+                <textarea class="settings-input" id="settingsSystemPrompt" rows="3"
+                          placeholder="设置AI的系统角色">你是一个有帮助的AI助手，请用中文简洁、准确地回答用户的问题。</textarea>
+            </div>
+            <div class="settings-group">
+                <label class="settings-label" for="settingsHistoryLength">历史消息数量</label>
+                <input type="number" class="settings-input" id="settingsHistoryLength" value="10" min="1" max="50">
+            </div>
+        </div>
+        
+        <!-- 数据管理 -->
+        <div class="settings-section">
+            <div class="section-title">数据管理</div>
+            <div style="display: flex; gap: 10px;">
+                <button class="config-btn config-btn-secondary" id="exportChatBtn" style="flex:1;">导出对话</button>
+                <button class="config-btn config-btn-secondary" id="clearChatBtn" style="flex:1;">清空对话</button>
+            </div>
+        </div>
+        
+        <button class="config-btn config-btn-primary" id="applySettingsBtn" style="width:100%;margin-top:20px;">保存并应用全部设置</button>
+    </div>
+    
+    <script>
+        let chatHistory = [];
+        let isConnected = false;
+        let availableModels = [];
+        let currentModel = "";
+        let currentCSS = "";
+        let enableCustomCSS = false;
+        let isSelectMode = false;
+        let selectedMessages = new Set();
+        
+        let apiConfig = {
+            url: "https://api.openai.com/v1",
+            apiKey: "",
+            model: "",
+            maxTokens: 1000,
+            temperature: 0.7,
+            systemPrompt: "你是一个有帮助的AI助手，请用中文简洁、准确地回答用户的问题。"
+        };
+        
+        const cssPresets = {
+            default: `/* 默认样式 */
+.message.incoming { background:white; border:1px solid #A7A2A9; border-bottom-left-radius:5px; }
+.message.outgoing { background:#B5C2B7; color:white; border-bottom-right-radius:5px; }`,
+            modern: `/* 现代风格 */
+.message.incoming { background:linear-gradient(135deg,#fff,#f8f9fa); border-radius:20px 20px 20px 5px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+.message.outgoing { background:linear-gradient(135deg,#6c5ce7,#a29bfe); color:white; border-radius:20px 20px 5px 20px; }`,
+            gradient: `/* 渐变气泡 */
+.message.incoming { background:linear-gradient(135deg,#fdfcfb,#e2d1c3); border-radius:20px; box-shadow:0 3px 10px rgba(0,0,0,.08); }
+.message.outgoing { background:linear-gradient(135deg,#ff9a9e,#fad0c4); color:white; border-radius:20px 5px 20px; }`,
+            neon: `/* 霓虹效果 */
+.message.incoming { background:rgba(255,255,255,.9); border:2px solid #00ffaa; color:#00ffaa; box-shadow:0 0 10px rgba(0,255,170,.3); }
+.message.outgoing { background:rgba(255,0,255,.9); border:2px solid #ff00ff; color:white; box-shadow:0 0 15px rgba(255,0,255,.5); }`,
+            material: `/* 材质 */
+.message.incoming { background:#fff; border-radius:24px 24px 24px 8px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.message.outgoing { background:#1a73e8; border-radius:24px 24px 8px 24px; color:white; }`,
+            minimal: `/* 极简 */
+.message.incoming { background:transparent; border:2px solid #e0e0e0; border-radius:15px 15px 15px 3px; }
+.message.outgoing { background:transparent; border:2px solid #4fc3f7; border-radius:15px 15px 3px 15px; color:#0277bd; }`
+        };
+        
+        // DOM
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const selectToolbar = document.getElementById('selectToolbar');
+        const selectedCount = document.getElementById('selectedCount');
+        const cancelSelectBtn = document.getElementById('cancelSelectBtn');
+        const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+        
+        const apiUrl = document.getElementById('apiUrl');
+        const apiKey = document.getElementById('apiKey');
+        const modelSelect = document.getElementById('modelSelect');
+        const loadModelsBtn = document.getElementById('loadModelsBtn');
+        const testApiBtn = document.getElementById('testApiBtn');
+        const apiStatus = document.getElementById('apiStatus');
+        
+        const settingsMaxTokens = document.getElementById('settingsMaxTokens');
+        const settingsTemperature = document.getElementById('settingsTemperature');
+        const settingsSystemPrompt = document.getElementById('settingsSystemPrompt');
+        const settingsHistoryLength = document.getElementById('settingsHistoryLength');
+        
+        const customCSS = document.getElementById('customCSS');
+        const enableCustomCSSCheckbox = document.getElementById('enableCustomCSS');
+        const stylePresets = document.getElementById('stylePresets');
+        const previewIncoming = document.getElementById('previewIncoming');
+        const previewOutgoing = document.getElementById('previewOutgoing');
+        
+        const toggleSettings = document.getElementById('toggleSettings');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const closeSettings = document.getElementById('closeSettings');
+        const applySettingsBtn = document.getElementById('applySettingsBtn');
+        const exportChatBtn = document.getElementById('exportChatBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notificationText');
+        
+        // 初始化
+        function init() {
+            loadConfig();
+            updateUI();
+            setupMessageSending();
+            setupRetryBtn();
+            setupLongPressSelect(); // 长按多选
+            setupSelectToolbar();   // 多选工具栏
+            setupApiTesting();
+            setupModelLoading();
+            setupCSSBeautify();
+            setupSettingsPanel();
+            setupDataManagement();
+            updateCSSPreview();
+        }
+        
+        // ====================== 修复：重试功能 ======================
+        function setupRetryBtn() {
+            retryBtn.addEventListener('click', async () => {
+                if (!isConnected || chatHistory.length < 2) return;
+                
+                // 确保最后两条是：用户 → AI
+                const last = chatHistory[chatHistory.length - 1];
+                const secondLast = chatHistory[chatHistory.length - 2];
+                if (last.role !== 'assistant' || secondLast.role !== 'user') return;
+                
+                // 1. 删除最后一条AI回复
+                chatHistory.pop();
+                saveChatHistory();
+                renderChatHistory();
+                
+                // 2. 显示加载
+                typingIndicator.style.display = 'block';
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                try {
+                    // 3. 重新请求
+                    const res = await callApi(secondLast.content);
+                    typingIndicator.style.display = 'none';
+                    
+                    // 4. 添加新回复
+                    addMessage(res.content, 'incoming', 'AI助手');
+                    chatHistory.push({
+                        role: 'assistant',
+                        content: res.content,
+                        timestamp: new Date().toISOString()
+                    });
+                    saveChatHistory();
+                    showNotification('已重新生成回答', 'success');
+                } catch (e) {
+                    typingIndicator.style.display = 'none';
+                    addMessage(`重发失败：${e.message}`, 'incoming', 'AI助手');
+                }
+                
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                updateRetryBtnStatus();
+            });
+        }
+        
+        function updateRetryBtnStatus() {
+            const canRetry = chatHistory.length >= 2 &&
+                chatHistory.at(-1).role === 'assistant' &&
+                chatHistory.at(-2).role === 'user';
+            retryBtn.disabled = !isConnected || !canRetry || isSelectMode;
+        }
+        
+        // ====================== 新增：长按进入多选模式 ======================
+        function setupLongPressSelect() {
+            let longPressTimer;
+            const LONG_PRESS_DELAY = 500; // 长按500ms
+            
+            messagesContainer.addEventListener('touchstart', handlePressStart);
+            messagesContainer.addEventListener('mousedown', handlePressStart);
+            messagesContainer.addEventListener('touchend', handlePressEnd);
+            messagesContainer.addEventListener('mouseup', handlePressEnd);
+            messagesContainer.addEventListener('touchmove', handlePressMove);
+            messagesContainer.addEventListener('mousemove', handlePressMove);
+            
+            function handlePressStart(e) {
+                const msgEl = e.target.closest('.message');
+                if (!msgEl || isSelectMode) return;
+                
+                // 记录消息索引
+                const allMessages = Array.from(messagesContainer.querySelectorAll('.message'));
+                const index = allMessages.indexOf(msgEl);
+                if (index === -1) return;
+                
+                // 启动长按定时器
+                longPressTimer = setTimeout(() => {
+                    enterSelectMode(index); // 进入多选并选中该条
+                }, LONG_PRESS_DELAY);
+            }
+            
+            function handlePressEnd() {
+                clearTimeout(longPressTimer);
+            }
+            
+            function handlePressMove() {
+                clearTimeout(longPressTimer); // 移动则取消长按
+            }
+            
+            // 点击消息（多选模式下）
+            messagesContainer.addEventListener('click', (e) => {
+                if (!isSelectMode) return;
+                
+                const checkbox = e.target.closest('.message-checkbox');
+                if (checkbox) {
+                    const msgEl = checkbox.closest('.message');
+                    toggleMessageSelection(msgEl);
+                }
+            });
+        }
+        
+        // 进入多选模式
+        function enterSelectMode(preselectIndex = null) {
+            isSelectMode = true;
+            selectedMessages.clear();
+            messagesContainer.classList.add('select-mode');
+            selectToolbar.classList.add('show');
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            retryBtn.disabled = true;
+            
+            // 渲染带复选框的消息
+            renderChatHistory();
+            
+            // 预选长按的那条
+            if (preselectIndex !== null) {
+                const allMessages = messagesContainer.querySelectorAll('.message');
+                if (allMessages[preselectIndex]) {
+                    toggleMessageSelection(allMessages[preselectIndex]);
+                }
+            }
+            updateSelectedCount();
+        }
+        
+        // 退出多选模式
+        function exitSelectMode() {
+            isSelectMode = false;
+            selectedMessages.clear();
+            messagesContainer.classList.remove('select-mode');
+            selectToolbar.classList.remove('show');
+            messageInput.disabled = !isConnected;
+            sendBtn.disabled = !isConnected;
+            updateRetryBtnStatus();
+            renderChatHistory();
+        }
+        
+        // 切换消息选中状态
+        function toggleMessageSelection(msgEl) {
+            const index = parseInt(msgEl.dataset.index);
+            if (isNaN(index)) return;
+            
+            if (selectedMessages.has(index)) {
+                selectedMessages.delete(index);
+                msgEl.classList.remove('selected');
+                msgEl.querySelector('.message-checkbox').checked = false;
+            } else {
+                selectedMessages.add(index);
+                msgEl.classList.add('selected');
+                msgEl.querySelector('.message-checkbox').checked = true;
+            }
+            updateSelectedCount();
+        }
+        
+        // 更新选中数量
+        function updateSelectedCount() {
+            selectedCount.textContent = `已选择 ${selectedMessages.size} 条`;
+            deleteSelectedBtn.disabled = selectedMessages.size === 0;
+        }
+        
+        // 多选工具栏
+        function setupSelectToolbar() {
+            cancelSelectBtn.addEventListener('click', exitSelectMode);
+            
+            deleteSelectedBtn.addEventListener('click', () => {
+                if (selectedMessages.size === 0) return;
+                if (!confirm(`确定删除选中的 ${selectedMessages.size} 条消息吗？`)) return;
+                
+                // 按索引倒序删除（避免索引错乱）
+                const sorted = Array.from(selectedMessages).sort((a, b) => b - a);
+                sorted.forEach(i => chatHistory.splice(i, 1));
+                
+                saveChatHistory();
+                exitSelectMode();
+                showNotification(`已删除 ${sorted.length} 条消息`, 'success');
+            });
+        }
+        
+        // ====================== 消息渲染（支持多选） ======================
+        function addMessage(t, type, sender) {
+            const el = document.createElement('div');
+            el.className = `message ${type}`;
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            el.innerHTML = `
+                <input type="checkbox" class="message-checkbox">
+                ${sender ? `<div class="message-sender">${sender}</div>` : ''}
+                <div>${t.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</div>
+                <div class="message-time">${time}</div>
+            `;
+            messagesContainer.insertBefore(el, typingIndicator);
+        }
+        
+        function renderChatHistory() {
+            messagesContainer.innerHTML = '';
+            messagesContainer.appendChild(welcomeMessage);
+            messagesContainer.appendChild(typingIndicator);
+            messagesContainer.appendChild(selectToolbar);
+            
+            if (chatHistory.length > 0) welcomeMessage.style.display = 'none';
+            
+            chatHistory.forEach((msg, index) => {
+                const el = document.createElement('div');
+                el.className = `message ${msg.role === 'user' ? 'outgoing' : 'incoming'}`;
+                el.dataset.index = index; // 记录索引
+                
+                // 多选模式：显示复选框
+                const checkbox = isSelectMode
+                    ? `<input type="checkbox" class="message-checkbox" ${selectedMessages.has(index) ? 'checked' : ''}>`
+                    : '';
+                
+                if (selectedMessages.has(index)) el.classList.add('selected');
+                
+                const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const sender = msg.role === 'user' ? '用户' : 'AI助手';
+                
+                el.innerHTML = `
+                    ${checkbox}
+                    <div class="message-sender">${sender}</div>
+                    <div>${msg.content.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</div>
+                    <div class="message-time">${time}</div>
+                `;
+                messagesContainer.insertBefore(el, typingIndicator);
+            });
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // ====================== 其余原有逻辑（略，保持不变） ======================
+        function loadConfig() {
+            const saved = localStorage.getItem('aiChatConfig');
+            if (saved) {
+                try {
+                    apiConfig = { ...apiConfig, ...JSON.parse(saved) };
+                    apiUrl.value = apiConfig.url;
+                    settingsMaxTokens.value = apiConfig.maxTokens;
+                    settingsTemperature.value = apiConfig.temperature;
+                    settingsSystemPrompt.value = apiConfig.systemPrompt;
+                    if (apiConfig.apiKey) apiKey.value = "********";
+                } catch(e){}
+            }
+            const savedCSS = localStorage.getItem('aiChatCSS');
+            if (savedCSS) { customCSS.value = savedCSS; currentCSS = savedCSS; }
+            const cssEnabled = localStorage.getItem('aiChatCSSEnabled');
+            if (cssEnabled) {
+                enableCustomCSS = cssEnabled === 'true';
+                enableCustomCSSCheckbox.checked = enableCustomCSS;
+                applyCustomCSS();
+            }
+            const savedHistory = localStorage.getItem('aiChatHistory');
+            if (savedHistory) {
+                try { chatHistory = JSON.parse(savedHistory); renderChatHistory(); } catch(e){}
+            }
+            const savedModels = localStorage.getItem('aiChatModels');
+            if (savedModels) {
+                try { availableModels = JSON.parse(savedModels); updateModelDropdown(); } catch(e){}
+            }
+        }
+        
+        function updateUI() {
+            if (apiConfig.apiKey && apiConfig.url && apiConfig.model) enableChat();
+            else disableChat();
+            updateRetryBtnStatus();
+        }
+        
+        function enableChat() {
+            if (!isSelectMode) {
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+            }
+            messageInput.placeholder = "输入消息，Enter发送";
+            updateApiStatus(true);
+        }
+        
+        function disableChat() {
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            retryBtn.disabled = true;
+            messageInput.placeholder = "请先在设置中配置API";
+            updateApiStatus(false);
+        }
+        
+        function updateApiStatus(c) {
+            isConnected = c;
+            const dot = apiStatus.querySelector('.status-indicator');
+            const txt = apiStatus.querySelector('span');
+            if (c) {
+                dot.className = 'status-indicator status-connected';
+                txt.textContent = '已连接';
+            } else {
+                dot.className = 'status-indicator status-disconnected';
+                txt.textContent = '未连接';
+            }
+        }
+        
+        function setupMessageSending() {
+            sendBtn.onclick = sendMessage;
+            messageInput.onkeypress = e=>{
+                if (e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled) {
+                    e.preventDefault(); sendMessage();
+                }
+            };
+            messageInput.oninput = function(){
+                this.style.height = 'auto';
+                this.style.height = this.scrollHeight + 'px';
+            };
+        }
+        
+        async function sendMessage() {
+            const t = messageInput.value.trim();
+            if (!t || !isConnected) return;
+            
+            addMessage(t, 'outgoing', '用户');
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            welcomeMessage.style.display = 'none';
+            typingIndicator.style.display = 'block';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            chatHistory.push({
+                role: 'user',
+                content: t,
+                timestamp: new Date().toISOString()
+            });
+            saveChatHistory();
+            updateRetryBtnStatus();
+            
+            try {
+                const res = await callApi(t);
+                typingIndicator.style.display = 'none';
+                addMessage(res.content, 'incoming', 'AI助手');
+                chatHistory.push({
+                    role: 'assistant',
+                    content: res.content,
+                    timestamp: new Date().toISOString()
+                });
+                saveChatHistory();
+            } catch (e) {
+                typingIndicator.style.display = 'none';
+                addMessage(`错误：${e.message}`, 'incoming', 'AI助手');
+            }
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            updateRetryBtnStatus();
+        }
+        
+        async function callApi(msg) {
+            const msgs = [];
+            if (apiConfig.systemPrompt) msgs.push({ role: 'system', content: apiConfig.systemPrompt });
+            const len = parseInt(settingsHistoryLength.value) || 10;
+            msgs.push(...chatHistory.slice(-len));
+            
+            const res = await fetch(`${apiConfig.url}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiConfig.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: apiConfig.model,
+                    messages: msgs,
+                    max_tokens: apiConfig.maxTokens,
+                    temperature: apiConfig.temperature
+                })
+            });
+            if (!res.ok) throw new Error('API请求失败');
+            const d = await res.json();
+            return { content: d.choices[0].message.content };
+        }
+        
+        function setupApiTesting() {
+            testApiBtn.onclick = async ()=>{
+                const u = apiUrl.value.trim();
+                const k = apiKey.value;
+                const m = modelSelect.value;
+                if (!u || !k || !m) { showNotification('请填写完整API信息', 'error'); return; }
+                
+                apiConfig.url = u; apiConfig.apiKey = k; apiConfig.model = m;
+                testApiBtn.disabled = true; testApiBtn.textContent = '测试中...';
+                try {
+                    await testApiConnection();
+                    enableChat(); saveConfig();
+                    showNotification('连接成功', 'success');
+                } catch (e) {
+                    showNotification(`失败：${e.message}`, 'error'); disableChat();
+                } finally {
+                    testApiBtn.disabled = false; testApiBtn.textContent = '测试连接';
+                }
+            };
+        }
+        
+        async function testApiConnection() {
+            const res = await fetch(`${apiConfig.url}/chat/completions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiConfig.apiKey}` },
+                body: JSON.stringify({
+                    model: apiConfig.model,
+                    messages: [{ role: 'user', content: 'test' }],
+                    max_tokens: 10, temperature: 0.1
+                })
+            });
+            if (!res.ok) throw new Error('连接失败');
+        }
+        
+        function setupModelLoading() {
+            loadModelsBtn.onclick = async ()=>{
+                const u = apiUrl.value.trim(), k = apiKey.value;
+                if (!u || !k) { showNotification('请填写地址与密钥', 'error'); return; }
+                apiConfig.url = u; apiConfig.apiKey = k;
+                loadModelsBtn.disabled = true; loadModelsBtn.textContent = '获取中...';
+                try {
+                    await loadModels();
+                    showNotification(`获取到${availableModels.length}个模型`, 'success');
+                } catch (e) {
+                    showNotification(`失败：${e.message}`, 'error');
+                } finally {
+                    loadModelsBtn.disabled = false; loadModelsBtn.textContent = '获取模型';
+                }
+            };
+        }
+        
+        async function loadModels() {
+            try {
+                const res = await fetch(`${apiConfig.url}/models`, {
+                    headers: { Authorization: `Bearer ${apiConfig.apiKey}` }
+                });
+                const d = await res.json();
+                availableModels = d.data.map(i => ({ id: i.id, name: i.id })).filter(i => i.id.includes('gpt'));
+            } catch (e) {
+                availableModels = [
+                    { id: 'gpt-4o', name: 'gpt-4o' },
+                    { id: 'gpt-4-turbo', name: 'gpt-4-turbo' },
+                    { id: 'gpt-3.5-turbo', name: 'gpt-3.5-turbo' }
+                ];
+            }
+            localStorage.setItem('aiChatModels', JSON.stringify(availableModels));
+            updateModelDropdown();
+        }
+        
+        function updateModelDropdown() {
+            modelSelect.innerHTML = '';
+            if (availableModels.length === 0) {
+                modelSelect.innerHTML = '<option value="">无模型</option>';
+                modelSelect.disabled = true; return;
+            }
+            modelSelect.appendChild(Object.assign(document.createElement('option'), { value: '', textContent: '请选择模型' }));
+            availableModels.forEach(m => {
+                const o = document.createElement('option');
+                o.value = m.id; o.textContent = m.name;
+                modelSelect.appendChild(o);
+            });
+            if (apiConfig.model) modelSelect.value = apiConfig.model;
+            modelSelect.disabled = false;
+        }
+        
+        function setupCSSBeautify() {
+            stylePresets.onclick = e=>{
+                if (e.target.classList.contains('style-preset')) {
+                    const p = e.target.dataset.preset;
+                    if (cssPresets[p]) customCSS.value = cssPresets[p];
+                    updateCSSPreview();
+                }
+            };
+            customCSS.oninput = updateCSSPreview;
+        }
+      
+        function updateCSSPreview() {
+            const css = customCSS.value;
+            let sty = document.getElementById('cssPreviewStyle');
+            if (!sty) {
+                sty = document.createElement('style');
+                sty.id = 'cssPreviewStyle';
+                document.head.appendChild(sty);
+            }
+            sty.textContent = `#previewIncoming,#previewOutgoing{all:unset;max-width:80%;padding:10px 14px;border-radius:15px;}#previewIncoming{align-self:flex-start}#previewOutgoing{align-self:flex-end}${css}`;
+        }
+
+        function applyCustomCSS() {
+            let sty = document.getElementById('customChatCSS');
+            if (enableCustomCSS && customCSS.value.trim()) {
+                if (!sty) {
+                    sty = document.createElement('style');
+                    sty.id = 'customChatCSS';
+                    document.head.appendChild(sty);
+                }
+                sty.textContent = customCSS.value;
+                currentCSS = customCSS.value;
+            } else {
+                if (sty) sty.remove();
+                currentCSS = '';
+            }
+            localStorage.setItem('aiChatCSS', currentCSS);
+            localStorage.setItem('aiChatCSSEnabled', enableCustomCSS + '');
+        }
+
+        function setupSettingsPanel() {
+            toggleSettings.onclick = () => {
+                settingsPanel.classList.add('open');
+            };
+            closeSettings.onclick = () => settingsPanel.classList.remove('open');
+            settingsPanel.onclick = e => e.target === settingsPanel && settingsPanel.classList.remove('open');
+
+            applySettingsBtn.onclick = () => {
+                apiConfig.url = apiUrl.value.trim();
+                apiConfig.maxTokens = parseInt(settingsMaxTokens.value);
+                apiConfig.temperature = parseFloat(settingsTemperature.value);
+                apiConfig.systemPrompt = settingsSystemPrompt.value;
+                if (apiKey.value !== '********') apiConfig.apiKey = apiKey.value;
+                apiConfig.model = modelSelect.value;
+
+                currentCSS = customCSS.value;
+                enableCustomCSS = enableCustomCSSCheckbox.checked;
+                applyCustomCSS();
+
+                saveConfig();
+                updateUI();
+                settingsPanel.classList.remove('open');
+                showNotification('已保存设置', 'success');
+            };
+        }
+
+        function setupDataManagement() {
+            exportChatBtn.onclick = () => {
+                if (chatHistory.length === 0) {
+                    showNotification('无对话可导出', 'warning');
+                    return;
+                }
+                const blob = new Blob([JSON.stringify(chatHistory, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `chat_${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showNotification('对话已导出', 'success');
+            };
+
+            clearChatBtn.onclick = () => {
+                if (confirm('确定要清空所有聊天记录吗？')) {
+                    chatHistory = [];
+                    localStorage.removeItem('aiChatHistory');
+                    renderChatHistory();
+                    showNotification('已清空聊天记录', 'success');
+                    updateRetryBtnStatus();
+                }
+            };
+        }
+
+        function saveConfig() {
+            localStorage.setItem('aiChatConfig', JSON.stringify(apiConfig));
+        }
+
+        function saveChatHistory() {
+            localStorage.setItem('aiChatHistory', JSON.stringify(chatHistory));
+        }
+
+        function showNotification(msg, type = 'success') {
+            notificationText.textContent = msg;
+            notification.className = 'notification ' + type;
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), 2500);
+        }
+
+        init();
+
